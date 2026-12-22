@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createDemoApi, type DemoApi } from "@/demo/api";
+import { SAMPLE_AI_TEXT } from "@/demo/sample-ai-text";
 import { STORAGE_KEY } from "@/demo/storage";
 import type { Ai } from "@shared/ai";
 import { SAMPLE_DEALS } from "@shared/sample-data";
@@ -190,6 +191,7 @@ describe("sample AI text", () => {
     ["company", "Renamed Co"],
     ["dealType", "Vendor"],
     ["useCase", "Something else"],
+    ["businessUnitId", 1],
   ])("a sample deal with a new %s gets the template", async (field, value) => {
     const api = createDemoApi(new FakeStorage());
     await call(api, "PUT", "/api/deals/3", { [field]: value });
@@ -199,11 +201,25 @@ describe("sample AI text", () => {
     expect((await reportOf(api, 3)).startsWith(start)).toBe(true);
   });
 
-  test("new notes change the summary only, because the report never uses them", async () => {
+  test.each([
+    ["notes", "New notes"],
+    ["investmentSize", 900_000],
+  ])("new %s change the summary only, because the report never uses them", async (field, value) => {
     const api = createDemoApi(new FakeStorage());
     const report = await reportOf(api, 3);
-    await call(api, "PUT", "/api/deals/3", { notes: "New notes" });
+    await call(api, "PUT", "/api/deals/3", { [field]: value });
     expect((await summaryOf(api, 3)).startsWith("Sample template for Global Logistics Corp.")).toBe(true);
     expect(await reportOf(api, 3)).toBe(report);
+  });
+
+  // These can change while the saved text still shows, so the text must not state them
+  test("no saved report gives an amount, and no saved text names a contact", () => {
+    for (const { id } of SAMPLE_DEALS) {
+      const { summary, report } = SAMPLE_AI_TEXT[id];
+      expect(report).not.toContain("$");
+      for (const { internalContact } of SAMPLE_DEALS) {
+        expect(summary + report).not.toContain(internalContact);
+      }
+    }
   });
 });

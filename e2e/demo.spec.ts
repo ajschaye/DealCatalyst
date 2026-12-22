@@ -287,6 +287,23 @@ test.describe("AI", () => {
     await expect(page.getByRole("tabpanel")).toContainText(summary);
     expect(await readReport(page)).toBe(report);
   });
+
+  // A picture would contact another site as soon as the report opens, and `guard` fails the test if one does
+  test("a report shows no pictures", async ({ page }) => {
+    const company = "Picture Co ![x](https://other-site.example/p.png)";
+    await page.goto(BASE);
+    await addDeal(page, { "Company Name": company });
+    await page.getByRole("button", { name: `Edit ${company}` }).click();
+    await page.getByRole("tab", { name: "AI Tools" }).click();
+    await page.getByRole("button", { name: "Generate Market Research" }).click();
+    await page.getByRole("button", { name: "View Report" }).click();
+
+    const report = page.getByRole("region", { name: "Report" });
+    await expect(report.getByRole("heading", { level: 2 })).toHaveCount(7);
+    await expect(report).toContainText("Sample template for Picture Co");
+    await expect(report).not.toContainText("![x]"); // It was read as a picture, not shown as plain text
+    await expect(report.locator("img")).toHaveCount(0);
+  });
 });
 
 test("Reset demo brings back the five deals and touches no other app's data", async ({ page }) => {

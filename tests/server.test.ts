@@ -130,7 +130,7 @@ describe("a running server", () => {
       method: "POST",
       path: "/v1/responses",
       authorization: "Bearer test-key",
-      body: { model: "gpt-6-luna", max_output_tokens: 16_000, reasoning: { effort: "low" } },
+      body: { model: "gpt-6-luna", store: false, max_output_tokens: 16_000, reasoning: { effort: "low" } },
     });
     for (const fact of ["Global Logistics Corp", "Strategic Partnerships", "supply chain", "International"]) {
       expect(request.body.input).toContain(fact);
