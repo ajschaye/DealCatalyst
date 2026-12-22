@@ -1,14 +1,18 @@
 import type { Ai, DealSummaryInput, MarketResearchInput } from "@shared/ai";
-import { SAMPLE_DEALS } from "@shared/sample-data";
+import { sampleData } from "@shared/sample-data";
 import { SAMPLE_AI_TEXT } from "./sample-ai-text";
 
-/** The sample text for these facts. A deal whose facts have changed has none, because it would be wrong. */
-function savedText(deal: MarketResearchInput) {
-  const sample = SAMPLE_DEALS.find(
-    ({ company, dealType, useCase }) =>
-      company === deal.company && dealType === deal.dealType && useCase === deal.useCase,
+const { deals: sampleDeals, businessUnits } = sampleData();
+
+/** The sample deal that still has these facts. Once one changes, the saved text could be wrong. */
+function matchingSample(deal: MarketResearchInput) {
+  return sampleDeals.find(
+    ({ company, dealType, useCase, businessUnitId }) =>
+      company === deal.company &&
+      dealType === deal.dealType &&
+      useCase === deal.useCase &&
+      businessUnits.find((unit) => unit.id === businessUnitId)?.name === deal.businessUnit,
   );
-  return sample && { ...SAMPLE_AI_TEXT[sample.id], notes: sample.notes };
 }
 
 function summaryTemplate(deal: DealSummaryInput) {
@@ -66,10 +70,13 @@ Whether to go ahead, and on what terms.`;
 /** The demo's AI: saved text for the sample deals, and a labelled template for any other deal. */
 export const demoAi: Ai = {
   async generateDealSummary(deal) {
-    const saved = savedText(deal);
-    return saved && saved.notes === deal.notes ? saved.summary : summaryTemplate(deal);
+    const sample = matchingSample(deal);
+    return sample && sample.investmentSize === deal.investmentSize && sample.notes === deal.notes
+      ? SAMPLE_AI_TEXT[sample.id].summary
+      : summaryTemplate(deal);
   },
   async generateMarketResearch(deal) {
-    return { content: savedText(deal)?.report ?? reportTemplate(deal) };
+    const sample = matchingSample(deal);
+    return { content: sample ? SAMPLE_AI_TEXT[sample.id].report : reportTemplate(deal) };
   },
 };
