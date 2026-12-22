@@ -222,7 +222,7 @@ describe("a running server", () => {
     await Promise.all(Array.from({ length: 5 }, () => call("GET", "/api/deals")));
     const ended = await withClient(database.url, async (client) => {
       const { rows } = await client.query(
-        "select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()",
+        "select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()",
       );
       return rows.length;
     });
