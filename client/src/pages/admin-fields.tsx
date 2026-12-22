@@ -86,7 +86,7 @@ export default function AdminFields() {
   });
 
   // Form setup
-  const form = useForm<FormValues>({
+  const form = useForm<z.input<typeof customFieldSchema>, unknown, FormValues>({
     resolver: zodResolver(customFieldSchema),
     defaultValues: {
       name: "",

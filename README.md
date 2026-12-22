@@ -130,6 +130,18 @@ address. They create their own databases there and delete them afterwards.
 | `scripts/` | The database commands and build checks |
 | `tests/`, `e2e/` | API tests and browser tests |
 
+## Security
+
+In December 2026 this repo got a security sweep, which covered two things:
+
+- **Dependencies:** `npm audit` was run on every package, development tools included. All the known
+  vulnerabilities it listed were fixed, and it then reported 0.
+- **Faults found while building the web demo:** the API no longer sends users' passwords in its replies, and
+  Git now ignores `.env` files, so a key saved there isn't committed by accident.
+
+It was not a full security review. New vulnerabilities are published all the time, so run `npm audit` for the
+current list. The app still has no login: see [Settings](#settings).
+
 ## License
 
 DealCatalyst is available under the [MIT License](LICENSE).

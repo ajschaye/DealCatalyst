@@ -15,10 +15,13 @@ import { ConflictError, type IStorage } from "./storage";
 
 const MAX_ID = 2147483647; // The largest Postgres integer
 
+// Unlike int(), this takes any whole number, so an id too big to exist gets the same reply as an unknown one
+const wholeNumber = z.number().refine(Number.isInteger, "Expected a whole number");
+
 // Fields that go with a deal or resource but aren't columns on it
 const extrasSchema = z.object({
-  userId: z.number().int().nullish(), // Who to name in the activity log
-  tagIds: z.array(z.number().int()).nullish(),
+  userId: wholeNumber.nullish(), // Who to name in the activity log
+  tagIds: z.array(wholeNumber).nullish(),
 });
 
 /** Reads an id from the path. An id no record could have is a 404, like any other unknown id. */
