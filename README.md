@@ -3,6 +3,8 @@
 An internal deal tracker: a dashboard of deals with filters, tags, resources, comments, and AI-written
 summaries and market reports.
 
+![The web demo's dashboard, with five sample deals](docs/images/demo-dashboard.png)
+
 It comes in two versions that share the same screens and API code:
 
 | Version | Data | AI | Needs |
