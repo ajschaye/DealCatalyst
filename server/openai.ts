@@ -72,6 +72,8 @@ export class OpenAiService implements Ai {
       response = await client.responses.create({
         model,
         input,
+        // Left out, OpenAI keeps the deal's details for at least 30 days, and nothing here reads them back
+        store: false,
         // Hidden reasoning counts toward this limit, so a small one could leave no room for text
         max_output_tokens: 16_000,
         reasoning: { effort: "low" },
