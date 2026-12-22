@@ -33,20 +33,20 @@ The deal suits Enterprise Solutions. It brings a multi-site customer, a healthca
 
 | Risk | Level | How to reduce it |
 | --- | --- | --- |
-| Data security questions delay signing | High | Answer the security questions in one joint session |
+| Security and privacy reviews delay signing | High | Start both reviews early, with one contact on each side |
 | Hospitals adopt at different speeds | Medium | Name a local lead at each site |
-| Growth to more sites is assumed, not agreed | Medium | Write the terms for adding sites into the contract |
+| Growth to more sites depends on early results | Medium | Agree the terms for adding sites up front |
 
 ## 7. Recommendation
 
-**Go ahead, starting with a small group of hospitals.** Settle the security questions first, agree how success will be measured, and set a date to decide on the rest of the network.`,
+**Go ahead, starting with a small group of hospitals.** Start the security review early, agree how success will be measured, and set a date to decide on the rest of the network.`,
   },
   2: {
     summary:
       "TechStart Innovation is an early-stage company building an AI-driven analytics platform, and we are considering $150,000 of its Series A round. Its approach to predictive analytics is new, but it has not yet been tested with us. The first meeting is next week. The main questions are product maturity, customer traction and what rights the investment brings. We recommend taking the meeting and asking for a technical review before discussing terms.",
     report: `## 1. Executive Summary
 
-TechStart Innovation is raising a Series A round for its predictive analytics platform. An investment would give Growth & Startups an early position in its product. The idea is promising, but the claims behind it need checking before any money is committed.
+TechStart Innovation is raising a Series A round for its AI-driven analytics platform. An investment would give Growth & Startups an early position in its product. The idea is promising, but the claims behind it need checking before any money is committed.
 
 ## 2. Company Overview
 
