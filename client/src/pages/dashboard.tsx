@@ -41,9 +41,14 @@ export default function Dashboard() {
   };
 
   // Shows the deals as a table, or a notice for the views that aren't built yet
-  const renderDeals = (stage?: string) => {
+  const renderDeals = (title: string, stage?: string) => {
     if (viewMode === "table") {
-      return <DealTable filters={{ ...filters, businessUnitId, search: appliedSearch, stage }} />;
+      return (
+        <DealTable
+          title={title}
+          filters={{ ...filters, businessUnitId, search: appliedSearch, stage }}
+        />
+      );
     }
     const viewName = viewMode === "grid" ? "Grid" : "Kanban";
     return (
@@ -125,13 +130,14 @@ export default function Dashboard() {
         </TabsList>
         <TabsContent value="active" className="mt-4">
           {/* Leaves out closed deals, unless a stage is chosen */}
-          {renderDeals(filters.stage ?? "active")}
+          {renderDeals("Active Deals", filters.stage ?? "active")}
         </TabsContent>
         <TabsContent value="closed" className="mt-4">
-          {renderDeals("closed")}
+          {/* Ignores the stage filter: closed is the only stage this tab holds */}
+          {renderDeals("Closed Deals", "closed")}
         </TabsContent>
         <TabsContent value="all" className="mt-4">
-          {renderDeals()}
+          {renderDeals("All Deals", filters.stage)}
         </TabsContent>
       </Tabs>
     </div>

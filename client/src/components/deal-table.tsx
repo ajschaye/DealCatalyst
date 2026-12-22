@@ -25,6 +25,7 @@ import { Edit, MoreVertical } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface DealTableProps {
+  title: string;
   filters?: {
     stage?: string;
     leadOwnerId?: number;
@@ -34,7 +35,7 @@ interface DealTableProps {
   };
 }
 
-export default function DealTable({ filters = {} }: DealTableProps) {
+export default function DealTable({ title, filters = {} }: DealTableProps) {
   const [, navigate] = useLocation();
   const showComingSoon = useComingSoon();
   const [requestedPage, setPage] = useState(1);
@@ -62,7 +63,7 @@ export default function DealTable({ filters = {} }: DealTableProps) {
     return (
       <Card className="mb-8">
         <CardHeader className="bg-muted">
-          <CardTitle>Active Deals</CardTitle>
+          <CardTitle>{title}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -99,7 +100,7 @@ export default function DealTable({ filters = {} }: DealTableProps) {
     return (
       <Card className="mb-8">
         <CardHeader className="bg-muted">
-          <CardTitle>Active Deals</CardTitle>
+          <CardTitle>{title}</CardTitle>
         </CardHeader>
         <CardContent className="py-6 text-center">
           <p className="text-muted-foreground">No deals found matching your criteria.</p>
@@ -111,7 +112,7 @@ export default function DealTable({ filters = {} }: DealTableProps) {
   return (
     <Card className="mb-8">
       <CardHeader className="px-6 py-4 border-b border-border bg-muted">
-        <CardTitle>Active Deals</CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
