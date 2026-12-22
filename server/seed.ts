@@ -5,7 +5,7 @@ import { sampleData } from "@shared/sample-data";
 import * as schema from "@shared/schema";
 
 // These stay out of shared/sample-data.ts, which ships in the public demo
-const PASSWORD = "password123"; // In a real app, this would be hashed
+export const SEED_PASSWORD = "password123"; // In a real app, this would be hashed
 const AVATAR_URLS: Record<string, string> = {
   jsmith: "https://ui-avatars.com/api/?name=John+Smith&background=0747A6&color=fff",
   mlee: "https://ui-avatars.com/api/?name=Michelle+Lee&background=36B37E&color=fff",
@@ -25,7 +25,7 @@ export async function seedDatabase(db: Database) {
     await tx.insert(schema.users).values(
       data.users.map((user) => ({
         ...user,
-        password: PASSWORD,
+        password: SEED_PASSWORD,
         avatarUrl: AVATAR_URLS[user.username],
       })),
     );
