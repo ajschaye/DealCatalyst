@@ -1,12 +1,24 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
+const isDemo = process.env.VITE_DEMO_MODE === "true";
+
+// The demo makes no request to another site, so its page leaves out the Replit banner script
+const withoutReplitScript: Plugin = {
+  name: "without-replit-script",
+  transformIndexHtml: (html) =>
+    html.replace(/\s*<!-- This is a replit script[^]*?<\/script>/, ""),
+};
+
 export default defineConfig({
+  // The website serves the demo at this path
+  base: isDemo ? "/apps/dealcatalyst/" : "/",
   plugins: [
     react(),
     runtimeErrorOverlay(),
+    ...(isDemo ? [withoutReplitScript] : []),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
@@ -25,7 +37,7 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname, "client"),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(import.meta.dirname, isDemo ? "dist/demo" : "dist/public"),
     emptyOutDir: true,
   },
 });

@@ -5,10 +5,13 @@
   "license": "MIT",
   "scripts": {
     "dev": "NODE_ENV=development tsx server/index.ts",
+    "dev:demo": "VITE_DEMO_MODE=true vite",
     "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --define:process.env.NODE_ENV='\"production\"' --outdir=dist",
+    "build:demo": "VITE_DEMO_MODE=true vite build",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "db:local": "tsx scripts/local-db.ts",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed-data.ts"
@@ -72,6 +75,7 @@
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^2.1.7",
     "recharts": "^2.15.2",
+    "remark-gfm": "^4.0.1",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "tw-animate-css": "^1.2.5",

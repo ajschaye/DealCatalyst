@@ -1,9 +1,30 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { IS_DEMO } from "./demo";
+
+/** Every request goes through here. In the web demo, the browser answers it. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  if (IS_DEMO) {
+    const { getDemoApi } = await import("@/demo/api");
+    return getDemoApi().fetch(url, init);
+  }
+  return fetch(url, init);
+}
+
+/** The server's own message if it sent one, because the user reads this. */
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text();
+  try {
+    const { message } = JSON.parse(text);
+    if (typeof message === "string" && message) return message;
+  } catch {
+    // Not JSON
+  }
+  return `${res.status}: ${text || res.statusText}`;
+}
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    throw new Error(await errorMessage(res));
   }
 }
 
@@ -12,7 +33,7 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  const res = await send(url, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
@@ -53,7 +74,7 @@ export const getQueryFn: <T>(options: {
       }
     }
     
-    const res = await fetch(url, {
+    const res = await send(url, {
       credentials: "include",
     });
 
@@ -79,3 +100,10 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/** Refetches everything that shows this deal: its page, the deal table and the stats. */
+export function invalidateDeal(client: QueryClient, dealId?: number) {
+  client.invalidateQueries({ queryKey: ["/api/deals"] });
+  client.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+  if (dealId) client.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
+}
