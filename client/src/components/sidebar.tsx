@@ -1,13 +1,44 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, ADMIN_NAV_ITEMS, DEFAULT_BUSINESS_UNITS } from "@/lib/constants";
+import { useComingSoon } from "@/hooks/use-coming-soon";
 import { useQuery } from "@tanstack/react-query";
+import type { BusinessUnit } from "@shared/schema";
+
+const itemClass = "flex w-full items-center px-4 py-2 text-sm font-medium rounded-md transition-colors";
+const hoverClass = "text-white hover:bg-primary hover:bg-opacity-30";
+
+function NavItem({ item }: { item: (typeof NAV_ITEMS)[number] }) {
+  const [location] = useLocation();
+  const showComingSoon = useComingSoon();
+
+  const content = (
+    <>
+      <i className={`fas fa-${item.icon} w-6`}></i>
+      <span>{item.name}</span>
+    </>
+  );
+
+  if (!item.path) {
+    return (
+      <button type="button" className={cn(itemClass, hoverClass)} onClick={() => showComingSoon(item.name)}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <Link
+      href={item.path}
+      className={cn(itemClass, location === item.path ? "bg-primary bg-opacity-30" : hoverClass)}
+    >
+      {content}
+    </Link>
+  );
+}
 
 export default function Sidebar() {
-  const [location] = useLocation();
-
-  // Fetch business units from API
-  const { data: businessUnits = DEFAULT_BUSINESS_UNITS } = useQuery({
+  // Fetch business units from API. The placeholders have no id, so they can't be links.
+  const { data: businessUnits = [] } = useQuery<(Omit<BusinessUnit, "id"> & { id?: number })[]>({
     queryKey: ["/api/business-units"],
     staleTime: 1000 * 60 * 5, // 5 minutes
     placeholderData: DEFAULT_BUSINESS_UNITS,
@@ -18,22 +49,7 @@ export default function Sidebar() {
       <nav className="mt-6 px-2">
         <div className="space-y-1">
           {NAV_ITEMS.map((item) => (
-            <Link 
-              key={item.name} 
-              href={item.path}
-            >
-              <a 
-                className={cn(
-                  "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                  location === item.path 
-                    ? "bg-primary bg-opacity-30" 
-                    : "text-white hover:bg-primary hover:bg-opacity-30"
-                )}
-              >
-                <i className={`fas fa-${item.icon} w-6`}></i>
-                <span>{item.name}</span>
-              </a>
-            </Link>
+            <NavItem key={item.name} item={item} />
           ))}
         </div>
 
@@ -42,20 +58,30 @@ export default function Sidebar() {
             Business Units
           </h3>
           <div className="mt-2 space-y-1">
-            {businessUnits.map((unit, index) => (
-              <Link 
-                key={unit.name} 
-                href={`/?businessUnit=${unit.name}`}
-              >
-                <a className="flex items-center px-4 py-2 text-sm font-medium text-white hover:bg-primary hover:bg-opacity-30 rounded-md">
+            {businessUnits.map((unit) => {
+              const content = (
+                <>
                   <span 
                     className="w-2 h-2 rounded-full mr-2" 
                     style={{ backgroundColor: unit.color }}
                   ></span>
                   <span>{unit.name}</span>
-                </a>
-              </Link>
-            ))}
+                </>
+              );
+              return unit.id ? (
+                <Link
+                  key={unit.name}
+                  href={`/?businessUnitId=${unit.id}`}
+                  className={cn(itemClass, hoverClass)}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div key={unit.name} className={itemClass}>
+                  {content}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -65,22 +91,7 @@ export default function Sidebar() {
           </h3>
           <div className="mt-2 space-y-1">
             {ADMIN_NAV_ITEMS.map((item) => (
-              <Link 
-                key={item.name} 
-                href={item.path}
-              >
-                <a 
-                  className={cn(
-                    "flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors",
-                    location === item.path 
-                      ? "bg-primary bg-opacity-30" 
-                      : "text-white hover:bg-primary hover:bg-opacity-30"
-                  )}
-                >
-                  <i className={`fas fa-${item.icon} w-6`}></i>
-                  <span>{item.name}</span>
-                </a>
-              </Link>
+              <NavItem key={item.name} item={item} />
             ))}
           </div>
         </div>

@@ -25,7 +25,8 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DEAL_STAGES, DEAL_TYPES, CURRENT_USER } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, invalidateDeal } from "@/lib/queryClient";
+import type { BusinessUnit, DealWithRelations, PublicUser, Tag } from "@shared/schema";
 
 const formSchema = z.object({
   company: z.string().min(1, "Company name is required"),
@@ -53,23 +54,23 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
   const queryClient = useQueryClient();
 
   // Fetch deal if editing
-  const { data: deal } = useQuery({
+  const { data: deal } = useQuery<DealWithRelations>({
     queryKey: [`/api/deals/${dealId}`],
     enabled: !!dealId,
   });
 
   // Fetch business units
-  const { data: businessUnits = [] } = useQuery({
+  const { data: businessUnits = [] } = useQuery<BusinessUnit[]>({
     queryKey: ["/api/business-units"],
   });
 
   // Fetch tags
-  const { data: tags = [] } = useQuery({
+  const { data: tags = [] } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
 
   // Fetch users for the lead owner dropdown
-  const { data: users = [CURRENT_USER] } = useQuery({
+  const { data: users = [CURRENT_USER] } = useQuery<Pick<PublicUser, "id" | "fullName">[]>({
     queryKey: ["/api/users"],
     placeholderData: [CURRENT_USER],
   });
@@ -101,7 +102,7 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
         internalContact: deal.internalContact || "",
         businessUnitId: deal.businessUnitId ? deal.businessUnitId.toString() : "",
         dealType: deal.dealType,
-        investmentSize: deal.investmentSize ? deal.investmentSize.toString() : "",
+        investmentSize: deal.investmentSize?.toString() ?? "",
         useCase: deal.useCase || "",
         leadOwnerId: deal.leadOwnerId ? deal.leadOwnerId.toString() : "",
         stage: deal.stage,
@@ -116,7 +117,7 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
     mutationFn: async (values: FormValues) => {
       const payload = {
         ...values,
-        investmentSize: values.investmentSize ? parseInt(values.investmentSize) : undefined,
+        investmentSize: values.investmentSize ? Math.trunc(Number(values.investmentSize)) : null, // null clears it
         businessUnitId: values.businessUnitId ? parseInt(values.businessUnitId) : undefined,
         leadOwnerId: values.leadOwnerId ? parseInt(values.leadOwnerId) : undefined,
         userId: CURRENT_USER.id, // For activity logging
@@ -137,10 +138,7 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
           ? "The deal has been updated successfully."
           : "The deal has been created successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/deals"] });
-      if (dealId) {
-        queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
-      }
+      invalidateDeal(queryClient, dealId);
       if (onSuccess) onSuccess();
     },
     onError: (error) => {
@@ -151,6 +149,12 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
       });
     },
   });
+
+  // An older deal can be in a stage that is no longer listed. Keep it as a choice.
+  const stages =
+    !deal || DEAL_STAGES.some((stage) => stage.value === deal.stage)
+      ? DEAL_STAGES
+      : [...DEAL_STAGES, { value: deal.stage, label: deal.stage }];
 
   const onSubmit = (values: FormValues) => {
     mutation.mutate(values);
@@ -307,7 +311,7 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {DEAL_STAGES.map((stage) => (
+                        {stages.map((stage) => (
                           <SelectItem key={stage.value} value={stage.value}>
                             {stage.label}
                           </SelectItem>

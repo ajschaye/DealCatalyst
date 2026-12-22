@@ -4,3 +4,14 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Settings and secrets
+.env
+.env.*
+!.env.example
+.vercel
+
+# Local Postgres and test output
+.local-db
+test-results
+playwright-report

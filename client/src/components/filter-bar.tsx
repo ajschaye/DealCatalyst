@@ -10,9 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { BusinessUnit, PublicUser } from "@shared/schema";
 import { DEAL_STAGES, DEAL_TYPES, CURRENT_USER } from "@/lib/constants";
 
 interface FilterBarProps {
+  /** The unit in the page address, which a sidebar link also sets. */
+  businessUnitId?: number;
   onApplyFilters: (filters: {
     stage?: string;
     leadOwnerId?: number;
@@ -21,20 +24,24 @@ interface FilterBarProps {
   }) => void;
 }
 
-export default function FilterBar({ onApplyFilters }: FilterBarProps) {
+export default function FilterBar({ businessUnitId, onApplyFilters }: FilterBarProps) {
   const [stage, setStage] = useState<string>("all_stages");
   const [leadOwner, setLeadOwner] = useState<string>("all_owners");
   const [businessUnit, setBusinessUnit] = useState<string>("all_units");
   const [dealType, setDealType] = useState<string>("all_types");
 
+  useEffect(() => {
+    setBusinessUnit(businessUnitId ? businessUnitId.toString() : "all_units");
+  }, [businessUnitId]);
+
   // Fetch users for the lead owner dropdown
-  const { data: users = [CURRENT_USER] } = useQuery({
+  const { data: users = [CURRENT_USER] } = useQuery<Pick<PublicUser, "id" | "fullName">[]>({
     queryKey: ["/api/users"],
     placeholderData: [CURRENT_USER],
   });
 
   // Fetch business units
-  const { data: businessUnits = [] } = useQuery<any[]>({
+  const { data: businessUnits = [] } = useQuery<BusinessUnit[]>({
     queryKey: ["/api/business-units"],
   });
 
@@ -101,7 +108,7 @@ export default function FilterBar({ onApplyFilters }: FilterBarProps) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all_units">All Units</SelectItem>
-                {businessUnits.map((unit: any) => (
+                {businessUnits.map((unit) => (
                   <SelectItem key={unit.id} value={unit.id.toString()}>
                     {unit.name}
                   </SelectItem>

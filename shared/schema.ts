@@ -3,6 +3,8 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
+// Timestamps have no time zone, so the app sets them. Postgres's now() would store local time.
+
 // Users table
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -12,7 +14,7 @@ export const users = pgTable("users", {
   email: text("email").notNull(),
   role: text("role").notNull().default("bizdev"), // bizdev, lead, executive, admin
   avatarUrl: text("avatar_url"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().$defaultFn(() => new Date()).notNull(),
 });
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -81,9 +83,10 @@ export const deals = pgTable("deals", {
   stage: text("stage").notNull().default("Discovery"),
   notes: text("notes"),
   aiSummary: text("ai_summary"),
-  aiMarketReportLink: text("ai_market_report_link"),
-  lastUpdated: timestamp("last_updated").defaultNow().notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  aiMarketReportLink: text("ai_market_report_link"), // The report's title
+  aiMarketReport: text("ai_market_report"),
+  lastUpdated: timestamp("last_updated").defaultNow().$defaultFn(() => new Date()).notNull(),
+  createdAt: timestamp("created_at").defaultNow().$defaultFn(() => new Date()).notNull(),
   customFieldValues: jsonb("custom_field_values"), // Store custom field values as JSON
 });
 
@@ -136,7 +139,7 @@ export const resources = pgTable("resources", {
   name: text("name").notNull(),
   url: text("url").notNull(),
   type: text("type").notNull(), // file, link
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().$defaultFn(() => new Date()).notNull(),
 });
 
 export const resourcesRelations = relations(resources, ({ one }) => ({
@@ -157,7 +160,7 @@ export const comments = pgTable("comments", {
   dealId: integer("deal_id").notNull().references(() => deals.id, { onDelete: "cascade" }),
   userId: integer("user_id").notNull().references(() => users.id),
   content: text("content").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().$defaultFn(() => new Date()).notNull(),
 });
 
 export const commentsRelations = relations(comments, ({ one }) => ({
@@ -183,7 +186,7 @@ export const activityLogs = pgTable("activity_logs", {
   userId: integer("user_id").notNull().references(() => users.id),
   action: text("action").notNull(),
   details: jsonb("details"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().$defaultFn(() => new Date()).notNull(),
 });
 
 export const activityLogsRelations = relations(activityLogs, ({ one }) => ({
@@ -204,6 +207,7 @@ export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
 
 // Type definitions for TypeScript
 export type User = typeof users.$inferSelect;
+export type PublicUser = Omit<User, "password">;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type BusinessUnit = typeof businessUnits.$inferSelect;
@@ -233,8 +237,18 @@ export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
 // Extended types with relations for frontend use
 export type DealWithRelations = Deal & {
   businessUnit?: BusinessUnit;
-  leadOwner?: User;
+  leadOwner?: PublicUser;
   tags?: Tag[];
   resources?: Resource[];
-  comments?: (Comment & { user: User })[];
+  comments?: CommentWithUser[];
 };
+
+export type CommentWithUser = Comment & { user: PublicUser };
+
+export type DashboardStats = {
+  totalDeals: number;
+  activeNegotiations: number;
+  totalInvestment: number;
+  closedThisMonth: number;
+};
+

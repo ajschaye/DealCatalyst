@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PenLine, Trash2, Plus } from "lucide-react";
+import type { CustomField } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { CUSTOM_FIELD_TYPES } from "@/lib/constants";
 import {
@@ -64,6 +65,9 @@ const customFieldSchema = z.object({
   options: z.array(z.string()).optional(),
 });
 
+// Options are stored as JSON, so the table types them as unknown
+type CustomFieldRow = Omit<CustomField, "options"> & { options?: string[] | null };
+
 type FormValues = z.infer<typeof customFieldSchema>;
 
 export default function AdminFields() {
@@ -77,12 +81,12 @@ export default function AdminFields() {
   const [newOption, setNewOption] = useState("");
 
   // Fetch custom fields
-  const { data: customFields = [], isLoading } = useQuery({
+  const { data: customFields = [], isLoading } = useQuery<CustomFieldRow[]>({
     queryKey: ["/api/custom-fields"],
   });
 
   // Form setup
-  const form = useForm<FormValues>({
+  const form = useForm<z.input<typeof customFieldSchema>, unknown, FormValues>({
     resolver: zodResolver(customFieldSchema),
     defaultValues: {
       name: "",
@@ -174,7 +178,7 @@ export default function AdminFields() {
     }
   };
 
-  const handleEditField = (field: any) => {
+  const handleEditField = (field: CustomFieldRow) => {
     setIsEditingField(field.id);
     
     // Check if field is an enum type
@@ -192,8 +196,8 @@ export default function AdminFields() {
     form.reset({
       name: field.name,
       type: field.type,
-      required: field.required,
-      options: isEnum ? field.options : [],
+      required: field.required ?? false,
+      options: isEnum ? field.options ?? [] : [],
     });
     
     setIsAddDialogOpen(true);
@@ -444,7 +448,7 @@ export default function AdminFields() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {field.type === "enum" && field.options?.length > 0 ? (
+                      {field.type === "enum" && field.options && field.options.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {field.options.slice(0, 3).map((option, idx) => (
                             <Badge key={idx} variant="secondary">
@@ -465,6 +469,7 @@ export default function AdminFields() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label={`Edit ${field.name}`}
                         onClick={() => handleEditField(field)}
                         className="mr-1"
                       >
@@ -475,6 +480,7 @@ export default function AdminFields() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label={`Delete ${field.name}`}
                             onClick={() => handleDeleteField(field.id)}
                           >
                             <Trash2 className="h-4 w-4" />

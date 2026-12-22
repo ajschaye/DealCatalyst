@@ -8,7 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
-import { apiRequest } from "@/lib/queryClient";
+import type { CommentWithUser } from "@shared/schema";
+import { apiRequest, invalidateDeal } from "@/lib/queryClient";
+import { getInitials } from "@/lib/utils";
 import { CURRENT_USER } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,7 +30,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: comments = [], isLoading } = useQuery({
+  const { data: comments = [], isLoading } = useQuery<CommentWithUser[]>({
     queryKey: [`/api/deals/${dealId}/comments`],
   });
 
@@ -49,6 +51,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
     onSuccess: () => {
       form.reset();
       queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}/comments`] });
+      invalidateDeal(queryClient, dealId); // A comment moves the deal's last update
       toast({
         title: "Comment Added",
         description: "Your comment has been added successfully.",
@@ -95,9 +98,9 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
                 <div className="flex justify-between items-center mb-1">
                   <div className="flex items-center">
                     <Avatar className="h-6 w-6 mr-2">
-                      <AvatarImage src={comment.user.avatarUrl} alt={comment.user.fullName} />
+                      <AvatarImage src={comment.user.avatarUrl ?? undefined} alt={comment.user.fullName} />
                       <AvatarFallback>
-                        {comment.user.fullName.split(' ').map(n => n[0]).join('')}
+                        {getInitials(comment.user.fullName)}
                       </AvatarFallback>
                     </Avatar>
                     <span className="text-sm font-medium">{comment.user.fullName}</span>

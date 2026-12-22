@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
+import { stageColor } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
@@ -20,25 +21,6 @@ interface DealCardProps {
 export default function DealCard({ deal }: DealCardProps) {
   const [, navigate] = useLocation();
   
-  const getStageClass = (stage: string) => {
-    switch (stage) {
-      case "Initial Contact":
-        return "bg-primary bg-opacity-10 text-primary";
-      case "Discovery":
-        return "bg-info bg-opacity-10 text-info";
-      case "Proposal":
-        return "bg-warning bg-opacity-10 text-warning";
-      case "Negotiation":
-        return "bg-accent bg-opacity-10 text-accent";
-      case "Closed Won":
-        return "bg-green-500 bg-opacity-10 text-green-500";
-      case "Closed Lost":
-        return "bg-destructive bg-opacity-10 text-destructive";
-      default:
-        return "bg-muted-foreground bg-opacity-10 text-muted-foreground";
-    }
-  };
-
   const getInitials = (name: string) => {
     return name.slice(0, 2).toUpperCase();
   };
@@ -62,7 +44,7 @@ export default function DealCard({ deal }: DealCardProps) {
               </p>
             </div>
           </div>
-          <span className={cn("px-2 py-1 text-xs rounded-full", getStageClass(deal.stage))}>
+          <span className={cn("px-2 py-1 text-xs rounded-full", stageColor(deal.stage))}>
             {deal.stage}
           </span>
         </div>

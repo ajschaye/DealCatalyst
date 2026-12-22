@@ -3,11 +3,12 @@ import {
   CardContent 
 } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
+import type { DashboardStats } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartPie, DollarSign, Handshake, CalendarCheck } from "lucide-react";
 
 export default function DealStats() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/dashboard/stats"],
   });
 
