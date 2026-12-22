@@ -88,7 +88,10 @@ export default function AiMarketResearch({
                 >
                   <div className="prose prose-sm max-w-none p-4">
                     {report ? (
-                      <Markdown remarkPlugins={[remarkGfm]}>{report}</Markdown>
+                      // An image would contact another site as soon as the report opens
+                      <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>
+                        {report}
+                      </Markdown>
                     ) : (
                       // Reports made before the app saved their text have only a title
                       <p>The text of this report was not saved. Generate it again to read it.</p>
