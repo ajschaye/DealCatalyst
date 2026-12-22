@@ -5,209 +5,156 @@ import {
   type BusinessUnit, type InsertBusinessUnit, type Tag, type InsertTag,
   type CustomField, type InsertCustomField, type Resource, type InsertResource,
   type Comment, type InsertComment, type ActivityLog, type InsertActivityLog,
-  type DealTag, type InsertDealTag, type DealWithRelations
+  type DealTag, type DealWithRelations, type PublicUser, type CommentWithUser, type DashboardStats
 } from "@shared/schema";
-import { db } from "./db";
-import { eq, and, or, like, inArray, desc, sql, asc, not } from "drizzle-orm";
+import { ConflictError, type ActivityWithRelations, type DealFilters, type IStorage } from "@shared/storage";
+import type { Database } from "./db";
+import { eq, ne, and, or, ilike, desc, sql, asc, gte, count, getTableColumns, type SQL } from "drizzle-orm";
 
-// Define the Storage interface
-export interface IStorage {
-  // User operations
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  getUsers(): Promise<User[]>;
+type Conflict = ConstructorParameters<typeof ConflictError>[0];
 
-  // Business Unit operations
-  getBusinessUnits(): Promise<BusinessUnit[]>;
-  getBusinessUnit(id: number): Promise<BusinessUnit | undefined>;
-  createBusinessUnit(businessUnit: InsertBusinessUnit): Promise<BusinessUnit>;
-  updateBusinessUnit(id: number, businessUnit: Partial<InsertBusinessUnit>): Promise<BusinessUnit | undefined>;
-  deleteBusinessUnit(id: number): Promise<boolean>;
-
-  // Tag operations
-  getTags(): Promise<Tag[]>;
-  getTag(id: number): Promise<Tag | undefined>;
-  createTag(tag: InsertTag): Promise<Tag>;
-  updateTag(id: number, tag: Partial<InsertTag>): Promise<Tag | undefined>;
-  deleteTag(id: number): Promise<boolean>;
-
-  // Custom Field operations
-  getCustomFields(): Promise<CustomField[]>;
-  getCustomField(id: number): Promise<CustomField | undefined>;
-  createCustomField(customField: InsertCustomField): Promise<CustomField>;
-  updateCustomField(id: number, customField: Partial<InsertCustomField>): Promise<CustomField | undefined>;
-  deleteCustomField(id: number): Promise<boolean>;
-
-  // Deal operations
-  getDeals(filters?: {
-    leadOwnerId?: number;
-    businessUnitId?: number;
-    stage?: string;
-    dealType?: string;
-    search?: string;
-  }): Promise<DealWithRelations[]>;
-  getDeal(id: number): Promise<DealWithRelations | undefined>;
-  createDeal(deal: InsertDeal): Promise<Deal>;
-  updateDeal(id: number, deal: Partial<InsertDeal>): Promise<Deal | undefined>;
-  deleteDeal(id: number): Promise<boolean>;
-
-  // DealTag operations
-  addTagToDeal(dealId: number, tagId: number): Promise<DealTag>;
-  removeTagFromDeal(dealId: number, tagId: number): Promise<boolean>;
-  getDealTags(dealId: number): Promise<Tag[]>;
-
-  // Resource operations
-  getResources(dealId: number): Promise<Resource[]>;
-  createResource(resource: InsertResource): Promise<Resource>;
-  deleteResource(id: number): Promise<boolean>;
-
-  // Comment operations
-  getComments(dealId: number): Promise<(Comment & { user: User })[]>;
-  createComment(comment: InsertComment): Promise<Comment>;
-  deleteComment(id: number): Promise<boolean>;
-  
-  // Activity Log operations
-  logActivity(activityLog: InsertActivityLog): Promise<ActivityLog>;
-  getRecentActivity(limit?: number): Promise<(ActivityLog & { deal: Deal, user: User })[]>;
-
-  // Dashboard stats
-  getDashboardStats(): Promise<{
-    totalDeals: number;
-    activeNegotiations: number;
-    totalInvestment: number;
-    closedThisMonth: number;
-  }>;
+/** Turns Postgres constraint errors into ones the user can act on. */
+async function write<T>(query: Promise<T>, ifLinked: Conflict = "missingLink"): Promise<T> {
+  try {
+    return await query;
+  } catch (err) {
+    // Drizzle wraps the driver's error, which holds the Postgres code
+    const code = (err as { cause?: { code?: string } }).cause?.code;
+    if (code === "23505") throw new ConflictError("nameTaken");
+    if (code === "23503") throw new ConflictError(ifLinked);
+    throw err;
+  }
 }
 
+// The only user columns that may leave the database. Never select the whole users table for a response.
+const { password: _password, ...publicUser } = getTableColumns(users);
+
+const isEmpty = (update: object) => Object.keys(update).length === 0;
+
 export class DatabaseStorage implements IStorage {
-  // User operations
+  constructor(private readonly db: Database) {}
+
+  // User operations. The next three return the password, so no route may use them.
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const [user] = await this.db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await this.db.select().from(users).where(eq(users.username, username));
     return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
+    const [user] = await this.db.insert(users).values(insertUser).returning();
     return user;
   }
 
-  async getUsers(): Promise<User[]> {
-    return db.select().from(users);
+  async getUsers(): Promise<PublicUser[]> {
+    return this.db.select(publicUser).from(users).orderBy(asc(users.id));
   }
 
   // Business Unit operations
   async getBusinessUnits(): Promise<BusinessUnit[]> {
-    return db.select().from(businessUnits);
+    return this.db.select().from(businessUnits).orderBy(asc(businessUnits.id));
   }
 
   async getBusinessUnit(id: number): Promise<BusinessUnit | undefined> {
-    const [businessUnit] = await db.select().from(businessUnits).where(eq(businessUnits.id, id));
+    const [businessUnit] = await this.db.select().from(businessUnits).where(eq(businessUnits.id, id));
     return businessUnit;
   }
 
   async createBusinessUnit(insertBusinessUnit: InsertBusinessUnit): Promise<BusinessUnit> {
-    const [businessUnit] = await db.insert(businessUnits).values(insertBusinessUnit).returning();
+    const [businessUnit] = await write(this.db.insert(businessUnits).values(insertBusinessUnit).returning());
     return businessUnit;
   }
 
   async updateBusinessUnit(id: number, businessUnit: Partial<InsertBusinessUnit>): Promise<BusinessUnit | undefined> {
-    const [updatedBusinessUnit] = await db
-      .update(businessUnits)
-      .set(businessUnit)
-      .where(eq(businessUnits.id, id))
-      .returning();
+    if (isEmpty(businessUnit)) return this.getBusinessUnit(id);
+    const [updatedBusinessUnit] = await write(
+      this.db.update(businessUnits).set(businessUnit).where(eq(businessUnits.id, id)).returning(),
+    );
     return updatedBusinessUnit;
   }
 
   async deleteBusinessUnit(id: number): Promise<boolean> {
-    const result = await db.delete(businessUnits).where(eq(businessUnits.id, id)).returning({ id: businessUnits.id });
+    const result = await write(
+      this.db.delete(businessUnits).where(eq(businessUnits.id, id)).returning({ id: businessUnits.id }),
+      "inUse",
+    );
     return result.length > 0;
   }
 
   // Tag operations
   async getTags(): Promise<Tag[]> {
-    return db.select().from(tags);
+    return this.db.select().from(tags).orderBy(asc(tags.id));
   }
 
   async getTag(id: number): Promise<Tag | undefined> {
-    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    const [tag] = await this.db.select().from(tags).where(eq(tags.id, id));
     return tag;
   }
 
   async createTag(insertTag: InsertTag): Promise<Tag> {
-    const [tag] = await db.insert(tags).values(insertTag).returning();
+    const [tag] = await write(this.db.insert(tags).values(insertTag).returning());
     return tag;
   }
 
   async updateTag(id: number, tag: Partial<InsertTag>): Promise<Tag | undefined> {
-    const [updatedTag] = await db
-      .update(tags)
-      .set(tag)
-      .where(eq(tags.id, id))
-      .returning();
+    if (isEmpty(tag)) return this.getTag(id);
+    const [updatedTag] = await write(
+      this.db.update(tags).set(tag).where(eq(tags.id, id)).returning(),
+    );
     return updatedTag;
   }
 
   async deleteTag(id: number): Promise<boolean> {
-    const result = await db.delete(tags).where(eq(tags.id, id)).returning({ id: tags.id });
+    const result = await this.db.delete(tags).where(eq(tags.id, id)).returning({ id: tags.id });
     return result.length > 0;
   }
 
   // Custom Field operations
   async getCustomFields(): Promise<CustomField[]> {
-    return db.select().from(customFields);
+    return this.db.select().from(customFields).orderBy(asc(customFields.id));
   }
 
   async getCustomField(id: number): Promise<CustomField | undefined> {
-    const [customField] = await db.select().from(customFields).where(eq(customFields.id, id));
+    const [customField] = await this.db.select().from(customFields).where(eq(customFields.id, id));
     return customField;
   }
 
   async createCustomField(insertCustomField: InsertCustomField): Promise<CustomField> {
-    const [customField] = await db.insert(customFields).values(insertCustomField).returning();
+    const [customField] = await write(this.db.insert(customFields).values(insertCustomField).returning());
     return customField;
   }
 
   async updateCustomField(id: number, customField: Partial<InsertCustomField>): Promise<CustomField | undefined> {
-    const [updatedCustomField] = await db
-      .update(customFields)
-      .set(customField)
-      .where(eq(customFields.id, id))
-      .returning();
+    if (isEmpty(customField)) return this.getCustomField(id);
+    const [updatedCustomField] = await write(
+      this.db.update(customFields).set(customField).where(eq(customFields.id, id)).returning(),
+    );
     return updatedCustomField;
   }
 
   async deleteCustomField(id: number): Promise<boolean> {
-    const result = await db.delete(customFields).where(eq(customFields.id, id)).returning({ id: customFields.id });
+    const result = await this.db.delete(customFields).where(eq(customFields.id, id)).returning({ id: customFields.id });
     return result.length > 0;
   }
 
   // Deal operations
-  async getDeals(filters?: {
-    leadOwnerId?: number;
-    businessUnitId?: number;
-    stage?: string;
-    dealType?: string;
-    search?: string;
-  }): Promise<DealWithRelations[]> {
-    const query = db
+  async getDeals(filters?: DealFilters): Promise<DealWithRelations[]> {
+    const query = this.db
       .select({
         deal: deals,
         businessUnit: businessUnits,
-        leadOwner: users,
+        leadOwner: publicUser,
       })
       .from(deals)
       .leftJoin(businessUnits, eq(deals.businessUnitId, businessUnits.id))
       .leftJoin(users, eq(deals.leadOwnerId, users.id));
 
     // Build the conditions array for the where clause
-    const conditions: any[] = [];
+    const conditions: (SQL | undefined)[] = [];
     
     if (filters) {
       if (filters.leadOwnerId) {
@@ -219,14 +166,10 @@ export class DatabaseStorage implements IStorage {
       if (filters.stage) {
         if (filters.stage === 'active') {
           // Active deals are all deals except Closed
-          conditions.push(
-            not(inArray(deals.stage, ['Closed']))
-          );
+          conditions.push(ne(deals.stage, 'Closed'));
         } else if (filters.stage === 'closed') {
           // Closed deals have the Closed stage
-          conditions.push(
-            inArray(deals.stage, ['Closed'])
-          );
+          conditions.push(eq(deals.stage, 'Closed'));
         } else {
           // Specific stage filter
           conditions.push(eq(deals.stage, filters.stage));
@@ -236,22 +179,22 @@ export class DatabaseStorage implements IStorage {
         conditions.push(eq(deals.dealType, filters.dealType));
       }
       if (filters.search) {
-        const searchTerm = `%${filters.search}%`;
-        // Search across multiple columns: company, stage, deal type, and notes
+        // Find these characters themselves, not what they mean in a LIKE pattern
+        const searchTerm = `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
         conditions.push(
           or(
-            like(deals.company, searchTerm),
-            like(deals.stage, searchTerm),
-            like(deals.dealType, searchTerm),
-            like(deals.notes || '', searchTerm),
-            like(deals.useCase || '', searchTerm),
-            like(deals.internalContact || '', searchTerm)
+            ilike(deals.company, searchTerm),
+            ilike(deals.stage, searchTerm),
+            ilike(deals.dealType, searchTerm),
+            ilike(deals.notes, searchTerm),
+            ilike(deals.useCase, searchTerm),
+            ilike(deals.internalContact, searchTerm)
           )
         );
       }
     }
     
-    const dealsWithRelations = await query.where(and(...conditions)).orderBy(desc(deals.lastUpdated));
+    const dealsWithRelations = await query.where(and(...conditions)).orderBy(desc(deals.lastUpdated), desc(deals.id));
 
     // Get tags for each deal
     const enhancedDeals = await Promise.all(
@@ -273,11 +216,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDeal(id: number): Promise<DealWithRelations | undefined> {
-    const [dealWithRelations] = await db
+    const [dealWithRelations] = await this.db
       .select({
         deal: deals,
         businessUnit: businessUnits,
-        leadOwner: users,
+        leadOwner: publicUser,
       })
       .from(deals)
       .where(eq(deals.id, id))
@@ -301,38 +244,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createDeal(insertDeal: InsertDeal): Promise<Deal> {
-    const [deal] = await db
-      .insert(deals)
-      .values({ ...insertDeal, lastUpdated: new Date() })
-      .returning();
+    const [deal] = await write(
+      this.db.insert(deals).values({ ...insertDeal, lastUpdated: new Date() }).returning(),
+    );
     return deal;
   }
 
   async updateDeal(id: number, deal: Partial<InsertDeal>): Promise<Deal | undefined> {
-    const [updatedDeal] = await db
-      .update(deals)
-      .set({ ...deal, lastUpdated: new Date() })
-      .where(eq(deals.id, id))
-      .returning();
+    const [updatedDeal] = await write(
+      this.db.update(deals).set({ ...deal, lastUpdated: new Date() }).where(eq(deals.id, id)).returning(),
+    );
     return updatedDeal;
   }
 
   async deleteDeal(id: number): Promise<boolean> {
-    const result = await db.delete(deals).where(eq(deals.id, id)).returning({ id: deals.id });
+    const result = await this.db.delete(deals).where(eq(deals.id, id)).returning({ id: deals.id });
     return result.length > 0;
   }
 
   // DealTag operations
   async addTagToDeal(dealId: number, tagId: number): Promise<DealTag> {
-    const [dealTag] = await db
-      .insert(dealTags)
-      .values({ dealId, tagId })
-      .returning();
+    const [dealTag] = await write(this.db.insert(dealTags).values({ dealId, tagId }).returning());
     return dealTag;
   }
 
   async removeTagFromDeal(dealId: number, tagId: number): Promise<boolean> {
-    const result = await db
+    const result = await this.db
       .delete(dealTags)
       .where(and(eq(dealTags.dealId, dealId), eq(dealTags.tagId, tagId)))
       .returning({ id: dealTags.id });
@@ -340,33 +277,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDealTags(dealId: number): Promise<Tag[]> {
-    const results = await db
+    const results = await this.db
       .select({ tag: tags })
       .from(dealTags)
       .where(eq(dealTags.dealId, dealId))
-      .innerJoin(tags, eq(dealTags.tagId, tags.id));
+      .innerJoin(tags, eq(dealTags.tagId, tags.id))
+      .orderBy(asc(dealTags.id));
     
     return results.map(r => r.tag);
   }
 
   // Resource operations
   async getResources(dealId: number): Promise<Resource[]> {
-    return db
+    return this.db
       .select()
       .from(resources)
-      .where(eq(resources.dealId, dealId));
+      .where(eq(resources.dealId, dealId))
+      .orderBy(asc(resources.id));
   }
 
   async createResource(insertResource: InsertResource): Promise<Resource> {
-    const [resource] = await db
-      .insert(resources)
-      .values(insertResource)
-      .returning();
+    const [resource] = await write(this.db.insert(resources).values(insertResource).returning());
     return resource;
   }
 
   async deleteResource(id: number): Promise<boolean> {
-    const result = await db
+    const result = await this.db
       .delete(resources)
       .where(eq(resources.id, id))
       .returning({ id: resources.id });
@@ -374,27 +310,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Comment operations
-  async getComments(dealId: number): Promise<(Comment & { user: User })[]> {
-    const results = await db
-      .select({ comment: comments, user: users })
+  async getComments(dealId: number): Promise<CommentWithUser[]> {
+    const results = await this.db
+      .select({ comment: comments, user: publicUser })
       .from(comments)
       .where(eq(comments.dealId, dealId))
       .innerJoin(users, eq(comments.userId, users.id))
-      .orderBy(desc(comments.createdAt));
+      .orderBy(desc(comments.createdAt), desc(comments.id));
     
     return results.map(r => ({ ...r.comment, user: r.user }));
   }
 
   async createComment(insertComment: InsertComment): Promise<Comment> {
-    const [comment] = await db
-      .insert(comments)
-      .values(insertComment)
-      .returning();
+    const [comment] = await write(this.db.insert(comments).values(insertComment).returning());
     return comment;
   }
 
   async deleteComment(id: number): Promise<boolean> {
-    const result = await db
+    const result = await this.db
       .delete(comments)
       .where(eq(comments.id, id))
       .returning({ id: comments.id });
@@ -403,59 +336,51 @@ export class DatabaseStorage implements IStorage {
 
   // Activity Log operations
   async logActivity(insertActivityLog: InsertActivityLog): Promise<ActivityLog> {
-    const [activityLog] = await db
-      .insert(activityLogs)
-      .values(insertActivityLog)
-      .returning();
+    const [activityLog] = await write(this.db.insert(activityLogs).values(insertActivityLog).returning());
     return activityLog;
   }
 
-  async getRecentActivity(limit: number = 10): Promise<(ActivityLog & { deal: Deal, user: User })[]> {
-    const results = await db
-      .select({ activity: activityLogs, deal: deals, user: users })
+  async getRecentActivity(limit: number = 10): Promise<ActivityWithRelations[]> {
+    const results = await this.db
+      .select({ activity: activityLogs, deal: deals, user: publicUser })
       .from(activityLogs)
       .innerJoin(deals, eq(activityLogs.dealId, deals.id))
       .innerJoin(users, eq(activityLogs.userId, users.id))
-      .orderBy(desc(activityLogs.createdAt))
+      .orderBy(desc(activityLogs.createdAt), desc(activityLogs.id))
       .limit(limit);
     
     return results.map(r => ({ ...r.activity, deal: r.deal, user: r.user }));
   }
 
   // Dashboard stats
-  async getDashboardStats(): Promise<{
-    totalDeals: number;
-    activeNegotiations: number;
-    totalInvestment: number;
-    closedThisMonth: number;
-  }> {
+  async getDashboardStats(): Promise<DashboardStats> {
     // Get total deals count
-    const [totalDealsResult] = await db
-      .select({ count: sql<number>`count(*)` })
+    const [totalDealsResult] = await this.db
+      .select({ count: count() })
       .from(deals);
     
     // Get active negotiations count
-    const [activeNegotiationsResult] = await db
-      .select({ count: sql<number>`count(*)` })
+    const [activeNegotiationsResult] = await this.db
+      .select({ count: count() })
       .from(deals)
       .where(eq(deals.stage, 'Negotiation'));
     
     // Get total investment
-    const [totalInvestmentResult] = await db
-      .select({ sum: sql<number>`sum(${deals.investmentSize})` })
+    const [totalInvestmentResult] = await this.db
+      .select({ sum: sql<number>`sum(${deals.investmentSize})`.mapWith(Number) })
       .from(deals)
       .where(sql`${deals.investmentSize} is not null`);
     
     // Get deals closed this month
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const [closedThisMonthResult] = await db
-      .select({ count: sql<number>`count(*)` })
+    const [closedThisMonthResult] = await this.db
+      .select({ count: count() })
       .from(deals)
       .where(
         and(
           eq(deals.stage, 'Closed'),
-          sql`${deals.lastUpdated} >= ${firstDayOfMonth.toISOString()}`
+          gte(deals.lastUpdated, firstDayOfMonth)
         )
       );
     
@@ -467,5 +392,3 @@ export class DatabaseStorage implements IStorage {
     };
   }
 }
-
-export const storage = new DatabaseStorage();
