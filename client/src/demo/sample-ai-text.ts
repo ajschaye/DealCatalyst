@@ -50,7 +50,7 @@ TechStart Innovation is raising a Series A round for its AI-driven analytics pla
 
 ## 2. Company Overview
 
-TechStart is a young software company. Its product uses AI to find patterns in business data and predict what happens next. Like most companies raising a Series A, it has more to prove than to show.
+TechStart is a young software company. Its product uses AI to help businesses make sense of their data. Like most companies raising a Series A, it has more to prove than to show.
 
 ## 3. Market Analysis
 
@@ -60,11 +60,11 @@ TechStart is a young software company. Its product uses AI to find patterns in b
 
 ## 4. Competitive Landscape
 
-TechStart competes with established analytics suites, cloud providers' own tools and other startups. Its focus on prediction could set it apart. We need proof that customers notice the difference.
+TechStart competes with established analytics suites, cloud providers' own tools and other startups. Building on AI from the start could set it apart. We need proof that customers notice the difference.
 
 ## 5. Strategic Fit Assessment
 
-The investment matches the unit's focus on early-stage technology. It could also give our own products better forecasting, if the agreement includes a commercial partnership.
+The investment matches the unit's focus on early-stage technology. It could also give our own products better analytics, if the agreement includes a commercial partnership.
 
 ## 6. Risk Analysis
 
@@ -181,6 +181,6 @@ The investment gives Growth & Startups a direct view of how consumers behave. Th
 
 ## 7. Recommendation
 
-**Tie the funding to milestones.** Agree dates for a test version, a public launch and a first retention target. Decide on further funding when the results are in.`,
+**Tie any further funding to milestones.** Agree dates for a test version, a public launch and a first retention target. Decide on further funding when the results are in.`,
   },
 };
