@@ -289,6 +289,7 @@ export default function ResourcesSection({ dealId }: ResourcesSectionProps) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label={`Open ${resource.name}`}
                   onClick={() => handleDownload(resource.url)}
                 >
                   <Download className="h-4 w-4" />
@@ -301,6 +302,7 @@ export default function ResourcesSection({ dealId }: ResourcesSectionProps) {
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label={`Delete ${resource.name}`}
                       onClick={() => handleDeleteResource(resource.id)}
                     >
                       <Trash2 className="h-4 w-4" />

@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DealWithRelations } from "@shared/schema";
-import { STAGE_COLORS } from "@/lib/constants";
+import { useComingSoon } from "@/hooks/use-coming-soon";
 import { 
   Table, 
   TableHeader, 
@@ -36,7 +36,8 @@ interface DealTableProps {
 
 export default function DealTable({ filters = {} }: DealTableProps) {
   const [, navigate] = useLocation();
-  const [page, setPage] = useState(1);
+  const showComingSoon = useComingSoon();
+  const [requestedPage, setPage] = useState(1);
   const pageSize = 8;
 
   // Fetch deals with applied filters
@@ -44,8 +45,13 @@ export default function DealTable({ filters = {} }: DealTableProps) {
     queryKey: ["/api/deals", filters],
   });
 
+  // New filters start from the first page
+  const filterKey = JSON.stringify(filters);
+  useEffect(() => setPage(1), [filterKey]);
+
   // Calculate pagination
   const totalPages = Math.ceil(deals.length / pageSize);
+  const page = Math.max(1, Math.min(requestedPage, totalPages));
   const paginatedDeals = deals.slice((page - 1) * pageSize, page * pageSize);
 
   const handleEditDeal = (id: number) => {
@@ -170,12 +176,18 @@ export default function DealTable({ filters = {} }: DealTableProps) {
                     <Button 
                       variant="ghost" 
                       size="icon" 
+                      aria-label={`Edit ${deal.company}`}
                       onClick={() => handleEditDeal(deal.id)}
                       className="text-primary hover:text-primary/80"
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`More actions for ${deal.company}`}
+                      onClick={() => showComingSoon("More actions")}
+                    >
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </TableCell>

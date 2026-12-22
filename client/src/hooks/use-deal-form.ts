@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, invalidateDeal } from "@/lib/queryClient";
 import type { DealWithRelations } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { CURRENT_USER } from "@/lib/constants";
@@ -30,7 +30,7 @@ export function useDealForm(dealId?: number) {
       setIsGeneratingSummary(false);
       
       // Invalidate the deal query to get updated data
-      queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
+      invalidateDeal(queryClient, dealId);
       
       toast({
         title: "Summary Generated",
@@ -62,7 +62,7 @@ export function useDealForm(dealId?: number) {
       setIsGeneratingReport(false);
       
       // Invalidate the deal query to get updated data
-      queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
+      invalidateDeal(queryClient, dealId);
       
       toast({
         title: "Market Research Generated",

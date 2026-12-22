@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, invalidateDeal } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, X } from "lucide-react";
 import {
@@ -79,7 +79,7 @@ export default function TagManager({ dealId, initialTags = [] }: TagManagerProps
       return apiRequest("POST", `/api/deals/${dealId}/tags/${tagId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
+      invalidateDeal(queryClient, dealId);
       setIsAddDialogOpen(false);
       toast({
         title: "Tag Added",
@@ -101,7 +101,7 @@ export default function TagManager({ dealId, initialTags = [] }: TagManagerProps
       return apiRequest("DELETE", `/api/deals/${dealId}/tags/${tagId}`, {});
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}`] });
+      invalidateDeal(queryClient, dealId);
       toast({
         title: "Tag Removed",
         description: "Tag has been removed from the deal.",
@@ -226,6 +226,7 @@ export default function TagManager({ dealId, initialTags = [] }: TagManagerProps
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={`Remove tag ${tag.name}`}
                 onClick={() => handleRemoveTag(tag.id)}
                 className="h-auto p-0 ml-1"
               >

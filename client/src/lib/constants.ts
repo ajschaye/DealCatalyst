@@ -1,3 +1,6 @@
+import { SAMPLE_USERS } from "@shared/sample-data";
+import { IS_DEMO } from "./demo";
+
 // Deal Stages
 export const DEAL_STAGES = [
   { value: "Discovery", label: "Discovery" },
@@ -23,35 +26,43 @@ export const DEFAULT_BUSINESS_UNITS = [
 ];
 
 // Stage colors for UI representation
-export const STAGE_COLORS = {
+const STAGE_COLORS: Record<string, string> = {
   "Discovery": "bg-primary bg-opacity-10 text-primary",
   "Due Diligence": "bg-info bg-opacity-10 text-info",
   "Negotiation": "bg-warning bg-opacity-10 text-warning",
   "Closed": "bg-success bg-opacity-10 text-success",
 };
 
+/** Older databases can hold stages that are no longer listed, so there is a colour for any name. */
+export function stageColor(stage: string) {
+  return STAGE_COLORS[stage] ?? "bg-muted-foreground bg-opacity-10 text-muted-foreground";
+}
+
+interface NavigationItem {
+  name: string;
+  icon: string;
+  path?: string; // Without one, a click shows a "coming soon" notice
+}
+
 // Navigation items for sidebar
-export const NAV_ITEMS = [
+export const NAV_ITEMS: NavigationItem[] = [
   { name: "Dashboard", icon: "tachometer-alt", path: "/" },
-  { name: "Companies", icon: "building", path: "/companies" },
-  { name: "Pipeline", icon: "chart-line", path: "/pipeline" },
-  { name: "Reports", icon: "file-alt", path: "/reports" },
+  { name: "Companies", icon: "building" },
+  { name: "Pipeline", icon: "chart-line" },
+  { name: "Reports", icon: "file-alt" },
 ];
 
 // Admin navigation items
-export const ADMIN_NAV_ITEMS = [
+export const ADMIN_NAV_ITEMS: NavigationItem[] = [
   { name: "Field Management", icon: "cog", path: "/admin/fields" },
-  { name: "User Management", icon: "users", path: "/admin/users" },
+  { name: "User Management", icon: "users" },
 ];
 
-// Initial user for demonstration
+// Initial user for demonstration, the first sample user
 export const CURRENT_USER = {
-  id: 1,
-  username: "jsmith",
-  fullName: "Jane Smith",
-  email: "jane.smith@company.com",
-  role: "admin",
-  avatarUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+  ...SAMPLE_USERS[0],
+  // The demo makes no request to another site, so it shows initials
+  avatarUrl: IS_DEMO ? undefined : "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
 };
 
 // Custom field types

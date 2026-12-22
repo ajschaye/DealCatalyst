@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -6,8 +7,6 @@ import { Search, LayoutGrid, List, Columns } from "lucide-react";
 import DealStats from "@/components/deal-stats";
 import FilterBar from "@/components/filter-bar";
 import DealTable from "@/components/deal-table";
-import DealCard from "@/components/deal-card";
-import { useQuery } from "@tanstack/react-query";
 
 export default function Dashboard() {
   const [viewMode, setViewMode] = useState<string>("table");
@@ -16,28 +15,43 @@ export default function Dashboard() {
   const [filters, setFilters] = useState<{
     stage?: string;
     leadOwnerId?: number;
-    businessUnitId?: number;
     dealType?: string;
-    search?: string;
   }>({});
+  const [, navigate] = useLocation();
 
-  // No need to fetch recent deals and activities anymore
+  // The business unit is in the page address, so the sidebar can link to it
+  const businessUnitId = Number(new URLSearchParams(useSearch()).get("businessUnitId")) || undefined;
 
-  const handleApplyFilters = (newFilters: typeof filters) => {
-    setFilters({ ...newFilters, search });
+  // Search once typing stops for 300ms
+  const [appliedSearch, setAppliedSearch] = useState<string>("");
+  useEffect(() => {
+    const timeoutId = setTimeout(() => setAppliedSearch(search), 300);
+    return () => clearTimeout(timeoutId);
+  }, [search]);
+
+  const handleApplyFilters = ({
+    businessUnitId: newUnitId,
+    ...newFilters
+  }: typeof filters & { businessUnitId?: number }) => {
+    setFilters(newFilters);
+    setAppliedSearch(search);
+    if (newUnitId !== businessUnitId) {
+      navigate(newUnitId ? `/?businessUnitId=${newUnitId}` : "/");
+    }
   };
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const searchTerm = e.target.value;
-    setSearch(searchTerm);
-    
-    // Debounce search (apply after 300ms of no typing)
-    const timeoutId = setTimeout(() => {
-      setFilters({ ...filters, search: searchTerm });
-    }, 300);
-    
-    // Cleanup timeout on next change
-    return () => clearTimeout(timeoutId);
+  // Shows the deals as a table, or a notice for the views that aren't built yet
+  const renderDeals = (stage?: string) => {
+    if (viewMode === "table") {
+      return <DealTable filters={{ ...filters, businessUnitId, search: appliedSearch, stage }} />;
+    }
+    const viewName = viewMode === "grid" ? "Grid" : "Kanban";
+    return (
+      <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md mb-8">
+        <h3 className="text-lg font-medium mb-2">{viewName} View</h3>
+        <p className="text-muted-foreground">{viewName} view is coming soon.</p>
+      </div>
+    );
   };
 
   return (
@@ -51,14 +65,14 @@ export default function Dashboard() {
               placeholder="Search deals..."
               className="px-4 py-2 w-64"
               value={search}
-              onChange={handleSearchChange}
-              onKeyDown={(e) => e.key === "Enter" && setFilters({ ...filters, search })}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && setAppliedSearch(search)}
             />
             <Button
               variant="ghost"
               size="icon"
               className="absolute right-0 top-0 h-full"
-              onClick={() => setFilters({ ...filters, search })}
+              onClick={() => setAppliedSearch(search)}
             >
               <Search className="h-4 w-4 text-muted-foreground" />
             </Button>
@@ -67,6 +81,7 @@ export default function Dashboard() {
             <Button
               variant={viewMode === "grid" ? "default" : "outline"}
               size="icon"
+              aria-label="Grid view"
               onClick={() => setViewMode("grid")}
               className="rounded-r-none"
             >
@@ -75,6 +90,7 @@ export default function Dashboard() {
             <Button
               variant={viewMode === "table" ? "default" : "outline"}
               size="icon"
+              aria-label="Table view"
               onClick={() => setViewMode("table")}
               className="rounded-l-none rounded-r-none"
             >
@@ -83,6 +99,7 @@ export default function Dashboard() {
             <Button
               variant={viewMode === "kanban" ? "default" : "outline"}
               size="icon"
+              aria-label="Kanban view"
               onClick={() => setViewMode("kanban")}
               className="rounded-l-none"
             >
@@ -92,7 +109,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <FilterBar onApplyFilters={handleApplyFilters} />
+      <FilterBar businessUnitId={businessUnitId} onApplyFilters={handleApplyFilters} />
       <DealStats />
 
       <Tabs 
@@ -107,57 +124,16 @@ export default function Dashboard() {
           <TabsTrigger value="all">All Deals</TabsTrigger>
         </TabsList>
         <TabsContent value="active" className="mt-4">
-          {viewMode === "table" && (
-            <DealTable 
-              filters={{ 
-                ...filters, 
-                // Filter out closed deals
-                stage: filters.stage !== undefined ? filters.stage : 'active'
-              }} 
-            />
-          )}
-          {viewMode === "grid" && (
-            <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md mb-8">
-              <h3 className="text-lg font-medium mb-2">Grid View</h3>
-              <p className="text-muted-foreground">Grid view is coming soon.</p>
-            </div>
-          )}
-          {viewMode === "kanban" && (
-            <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md mb-8">
-              <h3 className="text-lg font-medium mb-2">Kanban View</h3>
-              <p className="text-muted-foreground">Kanban view is coming soon.</p>
-            </div>
-          )}
+          {/* Leaves out closed deals, unless a stage is chosen */}
+          {renderDeals(filters.stage ?? "active")}
         </TabsContent>
         <TabsContent value="closed" className="mt-4">
-          {viewMode === "table" && (
-            <DealTable 
-              filters={{ 
-                ...filters, 
-                // Only show closed deals (Closed Won or Closed Lost)
-                stage: 'closed'
-              }} 
-            />
-          )}
-          {viewMode === "grid" && (
-            <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md mb-8">
-              <h3 className="text-lg font-medium mb-2">Grid View</h3>
-              <p className="text-muted-foreground">Grid view is coming soon.</p>
-            </div>
-          )}
+          {renderDeals("closed")}
         </TabsContent>
         <TabsContent value="all" className="mt-4">
-          {viewMode === "table" && <DealTable filters={{ ...filters, stage: undefined }} />}
-          {viewMode === "grid" && (
-            <div className="flex flex-col items-center justify-center p-8 bg-muted rounded-md mb-8">
-              <h3 className="text-lg font-medium mb-2">Grid View</h3>
-              <p className="text-muted-foreground">Grid view is coming soon.</p>
-            </div>
-          )}
+          {renderDeals()}
         </TabsContent>
       </Tabs>
-
-
     </div>
   );
 }

@@ -469,6 +469,7 @@ export default function AdminFields() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label={`Edit ${field.name}`}
                         onClick={() => handleEditField(field)}
                         className="mr-1"
                       >
@@ -479,6 +480,7 @@ export default function AdminFields() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label={`Delete ${field.name}`}
                             onClick={() => handleDeleteField(field.id)}
                           >
                             <Trash2 className="h-4 w-4" />

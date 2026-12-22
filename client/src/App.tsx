@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Layout from "@/components/layout";
 import Dashboard from "@/pages/dashboard";
+import NewDeal from "@/pages/new-deal";
 import DealDetail from "@/pages/deal-detail";
 import AdminFields from "@/pages/admin-fields";
 
@@ -15,6 +16,7 @@ function Router() {
     <Layout>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/deals/new" component={NewDeal} />
         <Route path="/deals/:id" component={DealDetail} />
         <Route path="/admin/fields" component={AdminFields} />
         <Route component={NotFound} />

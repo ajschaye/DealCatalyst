@@ -9,7 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import type { CommentWithUser } from "@shared/schema";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, invalidateDeal } from "@/lib/queryClient";
+import { getInitials } from "@/lib/utils";
 import { CURRENT_USER } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,6 +51,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
     onSuccess: () => {
       form.reset();
       queryClient.invalidateQueries({ queryKey: [`/api/deals/${dealId}/comments`] });
+      invalidateDeal(queryClient, dealId); // A comment moves the deal's last update
       toast({
         title: "Comment Added",
         description: "Your comment has been added successfully.",
@@ -98,7 +100,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
                     <Avatar className="h-6 w-6 mr-2">
                       <AvatarImage src={comment.user.avatarUrl ?? undefined} alt={comment.user.fullName} />
                       <AvatarFallback>
-                        {comment.user.fullName.split(' ').map(n => n[0]).join('')}
+                        {getInitials(comment.user.fullName)}
                       </AvatarFallback>
                     </Avatar>
                     <span className="text-sm font-medium">{comment.user.fullName}</span>

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import SampleBadge from "@/components/sample-badge";
 import { RefreshCw } from "lucide-react";
 
 interface AiSummaryProps {
@@ -30,7 +31,10 @@ export default function AiSummary({ summary, isGenerating, onRegenerate }: AiSum
 
   return (
     <div>
-      <h3 className="text-sm font-medium text-muted-foreground mb-2">AI Summary</h3>
+      <h3 className="flex items-center text-sm font-medium text-muted-foreground mb-2">
+        AI Summary
+        {summary && <SampleBadge />}
+      </h3>
       <div className="p-3 bg-muted rounded-md text-sm">
         {summary ? (
           <p>{summary}</p>

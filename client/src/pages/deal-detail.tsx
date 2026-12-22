@@ -17,6 +17,7 @@ import TagManager from "@/components/tag-manager";
 import ResourcesSection from "@/components/resources-section";
 import AiSummary from "@/components/ai-summary";
 import AiMarketResearch from "@/components/ai-market-research";
+import { stageColor } from "@/lib/constants";
 import DealForm from "@/components/deal-form";
 import { formatDistanceToNow } from "date-fns";
 
@@ -127,25 +128,6 @@ export default function DealDetail() {
     );
   }
 
-  const getStageClass = (stage: string) => {
-    switch (stage) {
-      case "Initial Contact":
-        return "bg-primary bg-opacity-10 text-primary";
-      case "Discovery":
-        return "bg-info bg-opacity-10 text-info";
-      case "Proposal":
-        return "bg-warning bg-opacity-10 text-warning";
-      case "Negotiation":
-        return "bg-accent bg-opacity-10 text-accent";
-      case "Closed Won":
-        return "bg-green-500 bg-opacity-10 text-green-500";
-      case "Closed Lost":
-        return "bg-destructive bg-opacity-10 text-destructive";
-      default:
-        return "bg-muted-foreground bg-opacity-10 text-muted-foreground";
-    }
-  };
-
   return (
     <div className="py-6 px-4 sm:px-6 lg:px-8">
       <div className="flex items-center justify-between mb-6">
@@ -176,7 +158,7 @@ export default function DealDetail() {
               <div>
                 <CardTitle className="flex items-center">
                   {deal.company}
-                  <span className={`ml-3 px-2 py-1 text-xs rounded-full ${getStageClass(deal.stage)}`}>
+                  <span className={`ml-3 px-2 py-1 text-xs rounded-full ${stageColor(deal.stage)}`}>
                     {deal.stage}
                   </span>
                 </CardTitle>
@@ -299,6 +281,7 @@ export default function DealDetail() {
                   <AiMarketResearch 
                     dealId={dealId}
                     reportLink={deal.aiMarketReportLink}
+                    report={deal.aiMarketReport}
                     isGenerating={isGeneratingReport}
                     onGenerate={() => generateMarketResearch()}
                   />
