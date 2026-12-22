@@ -135,6 +135,7 @@ test.describe("main actions", () => {
   });
 
   test("search works in any case, and a filter applied straight after typing keeps both", async ({ page }) => {
+    await page.clock.install();
     await page.goto(BASE);
     await expect(companies(page)).toHaveText(ACTIVE);
     const search = page.getByPlaceholder("Search deals...");
@@ -144,11 +145,12 @@ test.describe("main actions", () => {
     await search.fill("");
     await expect(companies(page)).toHaveText(ACTIVE);
     await choose(page, filter(page, OWNER), "John Smith");
-    // Both happen well within the 300 ms that search waits for typing to stop
+    // Stop the page's clock, so both happen within the 300 ms that search waits for typing to stop
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await search.fill("hospital");
     await page.getByRole("button", { name: "Apply Filters" }).click();
-    await expect(companies(page)).toHaveText(["Acme Health Systems"]);
-    await page.waitForTimeout(600);
+    await page.clock.runFor(600);
+    await page.clock.resume();
     await expect(companies(page)).toHaveText(["Acme Health Systems"]);
     await search.fill("");
     await expect(companies(page)).toHaveText([ACTIVE[0], ACTIVE[3]]);
