@@ -81,7 +81,7 @@ The investment matches the unit's focus on early-stage technology. It could also
       "Global Logistics Corp is a proposed $500,000 joint venture to improve supply chain planning. The company wants to use our technology on its international shipping routes. It received our first proposal last week. Ownership, data sharing and who pays for what still need to be agreed. We recommend showing the technology on one real shipping route, then settling the venture's structure.",
     report: `## 1. Executive Summary
 
-Global Logistics Corp and Strategic Partnerships are considering a joint venture for supply chain optimization. It could produce something neither side would build alone, but its structure is more complex than a normal sale.
+A joint venture between Global Logistics Corp and Strategic Partnerships for supply chain optimization could produce something neither side would build alone, but its structure is more complex than a normal sale.
 
 ## 2. Company Overview
 
@@ -99,7 +99,7 @@ The alternatives are transport management suites, freight marketplaces and consu
 
 ## 5. Strategic Fit Assessment
 
-We bring the technology, and Global Logistics Corp brings routes, data and industry knowledge. The result could be sold to other logistics companies, which makes the venture more useful than a single contract.
+The venture would combine technology with Global Logistics Corp's routes, data and industry knowledge. The result could be sold to other logistics companies, which makes the venture more useful than a single contract.
 
 ## 6. Risk Analysis
 
