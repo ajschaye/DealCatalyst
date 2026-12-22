@@ -26,6 +26,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DEAL_STAGES, DEAL_TYPES, CURRENT_USER } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import type { BusinessUnit, DealWithRelations, PublicUser, Tag } from "@shared/schema";
 
 const formSchema = z.object({
   company: z.string().min(1, "Company name is required"),
@@ -53,23 +54,23 @@ export default function DealForm({ dealId, onSuccess }: DealFormProps) {
   const queryClient = useQueryClient();
 
   // Fetch deal if editing
-  const { data: deal } = useQuery({
+  const { data: deal } = useQuery<DealWithRelations>({
     queryKey: [`/api/deals/${dealId}`],
     enabled: !!dealId,
   });
 
   // Fetch business units
-  const { data: businessUnits = [] } = useQuery({
+  const { data: businessUnits = [] } = useQuery<BusinessUnit[]>({
     queryKey: ["/api/business-units"],
   });
 
   // Fetch tags
-  const { data: tags = [] } = useQuery({
+  const { data: tags = [] } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
 
   // Fetch users for the lead owner dropdown
-  const { data: users = [CURRENT_USER] } = useQuery({
+  const { data: users = [CURRENT_USER] } = useQuery<Pick<PublicUser, "id" | "fullName">[]>({
     queryKey: ["/api/users"],
     placeholderData: [CURRENT_USER],
   });

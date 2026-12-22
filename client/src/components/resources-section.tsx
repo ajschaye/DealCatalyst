@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import type { Resource } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,7 +66,7 @@ export default function ResourcesSection({ dealId }: ResourcesSectionProps) {
   const [resourceToDelete, setResourceToDelete] = useState<number | null>(null);
 
   // Fetch resources
-  const { data: resources = [], isLoading } = useQuery({
+  const { data: resources = [], isLoading } = useQuery<Resource[]>({
     queryKey: [`/api/deals/${dealId}/resources`],
   });
 

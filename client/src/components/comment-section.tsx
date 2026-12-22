@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
+import type { CommentWithUser } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { CURRENT_USER } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +29,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: comments = [], isLoading } = useQuery({
+  const { data: comments = [], isLoading } = useQuery<CommentWithUser[]>({
     queryKey: [`/api/deals/${dealId}/comments`],
   });
 
@@ -95,7 +96,7 @@ export default function CommentSection({ dealId }: CommentSectionProps) {
                 <div className="flex justify-between items-center mb-1">
                   <div className="flex items-center">
                     <Avatar className="h-6 w-6 mr-2">
-                      <AvatarImage src={comment.user.avatarUrl} alt={comment.user.fullName} />
+                      <AvatarImage src={comment.user.avatarUrl ?? undefined} alt={comment.user.fullName} />
                       <AvatarFallback>
                         {comment.user.fullName.split(' ').map(n => n[0]).join('')}
                       </AvatarFallback>

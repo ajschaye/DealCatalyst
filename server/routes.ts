@@ -245,7 +245,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           : undefined;
         
         const tags = req.body.tagIds && Array.isArray(req.body.tagIds)
-          ? await Promise.all(req.body.tagIds.map(id => storage.getTag(id)))
+          ? await Promise.all(req.body.tagIds.map((id: number) => storage.getTag(id)))
           : [];
         
         const filteredTags = tags.filter(Boolean).map(tag => tag!.name);

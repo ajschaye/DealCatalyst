@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { DealWithRelations } from "@shared/schema";
 import { STAGE_COLORS } from "@/lib/constants";
 import { 
   Table, 
@@ -39,7 +40,7 @@ export default function DealTable({ filters = {} }: DealTableProps) {
   const pageSize = 8;
 
   // Fetch deals with applied filters
-  const { data: deals = [], isLoading } = useQuery<any[]>({
+  const { data: deals = [], isLoading } = useQuery<DealWithRelations[]>({
     queryKey: ["/api/deals", filters],
   });
 

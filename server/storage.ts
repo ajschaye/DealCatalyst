@@ -196,7 +196,7 @@ export class DatabaseStorage implements IStorage {
     dealType?: string;
     search?: string;
   }): Promise<DealWithRelations[]> {
-    let query = db
+    const query = db
       .select({
         deal: deals,
         businessUnit: businessUnits,
@@ -251,12 +251,7 @@ export class DatabaseStorage implements IStorage {
       }
     }
     
-    // Apply all conditions together
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
-
-    const dealsWithRelations = await query.orderBy(desc(deals.lastUpdated));
+    const dealsWithRelations = await query.where(and(...conditions)).orderBy(desc(deals.lastUpdated));
 
     // Get tags for each deal
     const enhancedDeals = await Promise.all(

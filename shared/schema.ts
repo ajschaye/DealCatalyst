@@ -204,6 +204,7 @@ export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
 
 // Type definitions for TypeScript
 export type User = typeof users.$inferSelect;
+export type PublicUser = Omit<User, "password">;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
 export type BusinessUnit = typeof businessUnits.$inferSelect;
@@ -233,8 +234,18 @@ export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
 // Extended types with relations for frontend use
 export type DealWithRelations = Deal & {
   businessUnit?: BusinessUnit;
-  leadOwner?: User;
+  leadOwner?: PublicUser;
   tags?: Tag[];
   resources?: Resource[];
-  comments?: (Comment & { user: User })[];
+  comments?: CommentWithUser[];
 };
+
+export type CommentWithUser = Comment & { user: PublicUser };
+
+export type DashboardStats = {
+  totalDeals: number;
+  activeNegotiations: number;
+  totalInvestment: number;
+  closedThisMonth: number;
+};
+

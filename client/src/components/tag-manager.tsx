@@ -42,7 +42,7 @@ export default function TagManager({ dealId, initialTags = [] }: TagManagerProps
   const [selectedTags, setSelectedTags] = useState<Tag[]>(initialTags);
 
   // Fetch all available tags
-  const { data: allTags = [] } = useQuery({
+  const { data: allTags = [] } = useQuery<Tag[]>({
     queryKey: ["/api/tags"],
   });
 

@@ -8,13 +8,13 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
  */
 export async function generateDealSummary(dealData: {
   company: string;
-  website?: string;
-  internalContact?: string;
-  businessUnit?: string;
+  website?: string | null;
+  internalContact?: string | null;
+  businessUnit?: string | null;
   dealType: string;
-  investmentSize?: number;
-  useCase?: string;
-  notes?: string;
+  investmentSize?: number | null;
+  useCase?: string | null;
+  notes?: string | null;
   tags?: string[];
 }): Promise<string> {
   const prompt = `
@@ -51,12 +51,12 @@ export async function generateDealSummary(dealData: {
  */
 export async function generateMarketResearch(dealData: {
   company: string;
-  website?: string;
-  businessUnit?: string;
+  website?: string | null;
+  businessUnit?: string | null;
   dealType: string;
-  useCase?: string;
+  useCase?: string | null;
   tags?: string[];
-  industry?: string;
+  industry?: string | null;
 }): Promise<{ content: string }> {
   const prompt = `
     Generate a comprehensive market research report for ${dealData.company}.
