@@ -75,11 +75,16 @@ test.describe("main actions", () => {
 
   test("tabs, filters, Reset and the sidebar's business units", async ({ page }) => {
     await page.goto(BASE);
-    await expect(companies(page)).toHaveText(ACTIVE);
-    await page.getByRole("tab", { name: "Closed Deals" }).click();
-    await expect(companies(page)).toHaveText(["InnovateCo"]);
-    await page.getByRole("tab", { name: "All Deals" }).click();
-    await expect(companies(page)).toHaveText(["InnovateCo", ...ACTIVE]);
+    // Each tab's table is titled with the tab's name
+    for (const [tab, expected] of [
+      ["Active Deals", ACTIVE],
+      ["Closed Deals", ["InnovateCo"]],
+      ["All Deals", ["InnovateCo", ...ACTIVE]],
+    ] as const) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(companies(page)).toHaveText([...expected]);
+      await expect(page.getByRole("tabpanel").getByText(/^(Active|Closed|All) Deals$/)).toHaveText(tab);
+    }
 
     const apply = page.getByRole("button", { name: "Apply Filters" });
     const reset = page.getByRole("button", { name: "Reset", exact: true });
@@ -108,13 +113,25 @@ test.describe("main actions", () => {
     await expect(filter(page, UNIT)).toHaveText("All Units");
   });
 
-  test("the stage filter works on the All Deals tab too", async ({ page }) => {
+  test("the stage filter works on the All Deals tab too, and Closed Deals ignores it", async ({ page }) => {
     await page.goto(BASE);
     await choose(page, filter(page, STAGE), "Negotiation");
     await page.getByRole("button", { name: "Apply Filters" }).click();
     await expect(companies(page)).toHaveText([ACTIVE[1], ACTIVE[3]]);
     await page.getByRole("tab", { name: "All Deals" }).click();
     await expect(companies(page)).toHaveText([ACTIVE[1], ACTIVE[3]]);
+    await page.getByRole("tab", { name: "Closed Deals" }).click();
+    await expect(companies(page)).toHaveText(["InnovateCo"]);
+  });
+
+  test("the deal form says what is wrong and saves nothing", async ({ page }) => {
+    await page.goto(`${BASE}/deals/new`);
+    await page.getByLabel("Website").fill("not an address");
+    await page.getByRole("button", { name: "Create Deal" }).click();
+    await expect(page.getByText("Company name is required")).toBeVisible();
+    await expect(page.getByText("Invalid URL")).toBeVisible();
+    await page.goto(BASE);
+    await expect(companies(page)).toHaveText(ACTIVE);
   });
 
   test("search works in any case, and a filter applied straight after typing keeps both", async ({ page }) => {

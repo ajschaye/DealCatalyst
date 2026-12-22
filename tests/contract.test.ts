@@ -520,6 +520,10 @@ describe.each([
       await missing(call("POST", `/api/deals/${id}/comments`, { userId: UNKNOWN_ID, content: "x" }));
       await missing(call("POST", `/api/deals/${UNKNOWN_ID}/resources`, resource));
       await missing(call("POST", `/api/deals/${id}/generate-summary`, { userId: UNKNOWN_ID }));
+
+      // Too big for JavaScript to hold exactly, but still only an id that nobody has
+      await missing(call("POST", "/api/deals", { ...input, userId: 2 ** 60 }));
+      await missing(call("PUT", `/api/deals/${id}`, { tagIds: [2 ** 60] }));
     });
   });
 
@@ -551,7 +555,9 @@ describe.each([
   describe("side effects", () => {
     test("a comment is logged and moves its deal to the top", async () => {
       const { id } = await newDeal();
-      await newDeal();
+      const { lastUpdated } = await newDeal();
+      // Deals saved in the same millisecond are ordered by id, so the comment must come later
+      await vi.waitFor(() => expect(Date.now()).toBeGreaterThan(Date.parse(lastUpdated)), { interval: 1 });
       const comment = await call("POST", `/api/deals/${id}/comments`, { userId: 3, content: "Bump" });
       expect((await get("/api/deals"))[0].id).toBe(id);
       expect((await get("/api/activity?limit=1"))[0]).toMatchObject({
