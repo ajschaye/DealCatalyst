@@ -129,3 +129,7 @@ address. They create their own databases there and delete them afterwards.
 | `shared/` | The API routes, database schema and sample data, used by both versions |
 | `scripts/` | The database commands and build checks |
 | `tests/`, `e2e/` | API tests and browser tests |
+
+## License
+
+DealCatalyst is available under the [MIT License](LICENSE).
